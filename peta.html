@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peta Potensi — Kec. Tongauna</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--gd:#1a3a2a;--gm:#2d5a3d;--gb:#4a8c5c;--gl:#7ec898;--gold:#c9a84c;--golL:#e8c97a;--cr:#f5f0e8;--crD:#ede5d0;--td:#1a1a1a;--tm:#4a4a4a;--tl:#8a8a8a;--wh:#fff;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:#0d1810;overflow:hidden;height:100vh;}
+#header{background:linear-gradient(135deg,#12251a,#1e3828);padding:0 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(201,168,76,.3);height:54px;position:relative;z-index:1000;}
+.htitle{font-family:'DM Serif Display',serif;font-size:18px;color:var(--cr);}
+.hsub{font-size:9px;color:var(--golL);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px;}
+.hbadge{background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.35);color:var(--golL);padding:4px 12px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.5px;}
+#app{display:flex;height:calc(100vh - 54px);}
+/* SIDEBAR */
+#sidebar{width:300px;flex-shrink:0;background:var(--cr);overflow-y:auto;display:flex;flex-direction:column;border-right:1px solid var(--crD);}
+#sidebar::-webkit-scrollbar{width:3px;}
+#sidebar::-webkit-scrollbar-thumb{background:var(--gl);border-radius:3px;}
+.sb{padding:12px 14px 10px;border-bottom:1px solid var(--crD);}
+.slabel{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--tl);margin-bottom:8px;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.sbox{background:#fff;border-radius:7px;padding:9px;text-align:center;}
+.sval{font-family:'DM Serif Display',serif;font-size:20px;color:var(--gm);line-height:1;}
+.slbl2{font-size:9px;color:var(--tl);margin-top:1px;}
+.chips{display:flex;flex-wrap:wrap;gap:5px;}
+.chip{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;border:1.5px solid transparent;transition:all .18s;user-select:none;}
+.chip.active{background:var(--gm);color:#fff;border-color:var(--gm);}
+.chip:not(.active){background:#fff;color:var(--tm);border-color:var(--crD);}
+.chip:hover:not(.active){border-color:var(--gb);color:var(--gm);}
+.bar-chart{display:flex;flex-direction:column;gap:4px;}
+.brow{display:flex;align-items:center;gap:6px;}
+.bname{font-size:10px;width:72px;color:var(--tm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;}
+.btrack{flex:1;background:var(--crD);border-radius:3px;height:7px;}
+.bfill{height:7px;border-radius:3px;transition:width .4s ease;}
+.bval{font-size:10px;color:var(--tm);width:28px;text-align:right;flex-shrink:0;}
+.leg-items{display:flex;flex-direction:column;gap:4px;}
+.leg-item{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--tm);}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.vlist{display:flex;flex-direction:column;gap:5px;}
+.vcard{background:#fff;border-radius:8px;padding:9px 11px;cursor:pointer;border:2px solid transparent;transition:all .18s;position:relative;}
+.vcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gb);border-radius:3px 0 0 3px;opacity:0;transition:.2s;}
+.vcard:hover,.vcard.sel{border-color:var(--gl);box-shadow:0 2px 10px rgba(74,140,92,.12);}
+.vcard.sel{border-color:var(--gb);}.vcard.sel::before{opacity:1;}
+.vname{font-weight:600;font-size:12px;color:var(--td);margin-bottom:3px;}
+.vmeta{display:flex;flex-wrap:wrap;gap:3px;}
+.mt{font-size:9px;padding:2px 6px;border-radius:9px;font-weight:500;}
+.mt-p{background:#e8f5e9;color:#2d5a3d;}.mt-l{background:#fff3e0;color:#7b4f00;}.mt-a{background:#e3f2fd;color:#0d47a1;}
+.cdots{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;align-items:center;}
+.cdot{width:7px;height:7px;border-radius:50%;}
+/* MAP */
+#mapWrap{flex:1;position:relative;}
+#map{width:100%;height:100%;}
+/* Layer toggle */
+#layerCtrl{position:absolute;top:12px;right:12px;z-index:900;background:rgba(10,22,15,.88);backdrop-filter:blur(10px);border:1px solid rgba(201,168,76,.3);border-radius:9px;overflow:hidden;display:flex;}
+.lbtn{padding:7px 14px;font-size:11px;font-weight:600;color:rgba(245,240,232,.5);cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;transition:.18s;letter-spacing:.3px;}
+.lbtn.active{background:rgba(201,168,76,.18);color:var(--golL);}
+/* Mode toggle */
+#modeCtrl{position:absolute;top:12px;left:12px;z-index:900;background:rgba(10,22,15,.88);backdrop-filter:blur(10px);border:1px solid rgba(201,168,76,.3);border-radius:9px;overflow:hidden;display:flex;}
+/* Info bar */
+#infoBar{position:absolute;bottom:14px;left:12px;z-index:900;background:rgba(10,22,15,.88);backdrop-filter:blur(10px);border:1px solid rgba(201,168,76,.2);border-radius:7px;padding:6px 12px;display:flex;align-items:center;gap:10px;}
+#infoBar span{font-size:10px;color:rgba(245,240,232,.55);}
+.ibadge{font-size:9px;font-weight:700;letter-spacing:1px;color:var(--golL);text-transform:uppercase;}
+/* Detail Panel */
+#dp{position:absolute;bottom:0;right:0;width:270px;background:rgba(10,20,13,.97);backdrop-filter:blur(16px);border-left:1px solid rgba(201,168,76,.2);border-top:1px solid rgba(201,168,76,.2);border-radius:12px 0 0 0;padding:16px;transform:translateY(101%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:900;}
+#dp.open{transform:translateY(0);}
+#dp h3{font-family:'DM Serif Display',serif;color:var(--cr);font-size:15px;padding-right:24px;margin-bottom:2px;}
+#dp .sub{font-size:9px;color:rgba(245,240,232,.3);margin-bottom:10px;}
+.cbtn{position:absolute;top:12px;right:12px;width:24px;height:24px;background:rgba(255,255,255,.07);border:none;border-radius:50%;color:var(--cr);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.dsec{margin-top:10px;}
+.dtitle{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(245,240,232,.28);margin-bottom:6px;}
+.drow{display:flex;justify-content:space-between;margin-bottom:4px;}
+.dl{font-size:11px;color:rgba(245,240,232,.55);}.dv{font-size:11px;font-weight:600;color:var(--golL);}
+.dbar{margin-bottom:6px;}
+.dbarh{display:flex;justify-content:space-between;font-size:10px;margin-bottom:2px;}
+.dbarh span:first-child{color:rgba(245,240,232,.55);}.dbarh span:last-child{color:var(--golL);font-weight:600;}
+.dtrack{background:rgba(255,255,255,.07);border-radius:3px;height:5px;}
+.dfill{height:5px;border-radius:3px;transition:width .5s;}
+.dchips{display:flex;flex-wrap:wrap;gap:4px;}
+.dchip{font-size:10px;padding:2px 8px;border-radius:9px;border:1px solid;font-weight:500;}
+/* Leaflet overrides */
+.leaflet-container{font-family:'DM Sans',sans-serif;}
+.leaflet-control-zoom{border:1px solid rgba(201,168,76,.3)!important;border-radius:7px!important;overflow:hidden;}
+.leaflet-control-zoom a{background:rgba(10,22,15,.9)!important;color:var(--golL)!important;border:none!important;}
+.leaflet-control-zoom a:hover{background:rgba(201,168,76,.2)!important;}
+.leaflet-control-attribution{font-size:8px!important;background:rgba(0,0,0,.5)!important;color:rgba(255,255,255,.4)!important;}
+.leaflet-control-attribution a{color:rgba(255,255,255,.5)!important;}
+/* Tooltip leaflet override */
+.lpopup{background:rgba(10,20,13,.95);backdrop-filter:blur(10px);border:1px solid rgba(201,168,76,.3);border-radius:8px;padding:10px 12px;min-width:160px;pointer-events:none;}
+.lpopup h4{font-family:'DM Serif Display',serif;color:var(--cr);font-size:13px;margin-bottom:5px;}
+.lpr{display:flex;justify-content:space-between;margin-bottom:3px;}
+.lpl{font-size:10px;color:rgba(245,240,232,.45);}.lpv{font-size:10px;font-weight:600;color:var(--golL);}
+.lpsep{border-top:1px solid rgba(201,168,76,.15);margin:5px 0 4px;}
+.lptags{display:flex;flex-wrap:wrap;gap:3px;}
+.lptag{font-size:9px;padding:1px 6px;border-radius:6px;font-weight:500;}
+</style>
+</head>
+<body>
+<div id="header">
+  <div>
+    <div class="htitle">🌾 Peta Potensi Pertanian</div>
+    <div class="hsub">Kecamatan Tongauna · Kabupaten Konawe · Sulawesi Tenggara</div>
+  </div>
+  <div class="hbadge">v2.0 · Data Contoh 2024</div>
+</div>
+<div id="app">
+  <div id="sidebar">
+    <div class="sb">
+      <div class="slabel">Ringkasan Kecamatan</div>
+      <div class="stats-grid">
+        <div class="sbox"><div class="sval" id="s1">0</div><div class="slbl2">Total Poktan</div></div>
+        <div class="sbox"><div class="sval" id="s2">0</div><div class="slbl2">Total Petani</div></div>
+        <div class="sbox"><div class="sval" id="s3">0</div><div class="slbl2">Lahan (Ha)</div></div>
+        <div class="sbox"><div class="sval" id="s4">0</div><div class="slbl2">Jumlah Desa</div></div>
+      </div>
+    </div>
+    <div class="sb">
+      <div class="slabel">Warna Berdasarkan</div>
+      <div class="chips">
+        <div class="chip active" data-mode="poktan">Poktan</div>
+        <div class="chip" data-mode="lahan">Lahan</div>
+        <div class="chip" data-mode="petani">Petani</div>
+        <div class="chip" data-mode="komoditas">Komoditas</div>
+      </div>
+    </div>
+    <div class="sb">
+      <div class="slabel" id="chartTitle">Jumlah Poktan per Desa</div>
+      <div class="bar-chart" id="barChart"></div>
+    </div>
+    <div class="sb">
+      <div class="slabel">Legenda Komoditas</div>
+      <div class="leg-items" id="legend"></div>
+    </div>
+    <div class="sb">
+      <div class="slabel">Daftar Desa</div>
+      <div class="vlist" id="vlist"></div>
+    </div>
+  </div>
+  <div id="mapWrap">
+    <div id="map"></div>
+    <div id="layerCtrl">
+      <button class="lbtn active" id="btnSat">🛰 Satelit</button>
+      <button class="lbtn" id="btnStr">🗺 Peta</button>
+    </div>
+    <div id="modeCtrl">
+      <button class="lbtn active" id="btnPoly">Batas Desa</button>
+      <button class="lbtn" id="btnBub">Bubble</button>
+    </div>
+    <div id="infoBar">
+      <span>📍 Kec. Tongauna, Konawe</span>
+      <span>|</span>
+      <span class="ibadge" id="ibadge">Poktan</span>
+      <span>|</span>
+      <span id="icount">9 desa</span>
+    </div>
+    <div id="dp">
+      <button class="cbtn" id="closeDP">✕</button>
+      <h3 id="dp-name"></h3><div class="sub" id="dp-kode"></div>
+      <div class="dsec"><div class="dtitle">Kelompok Tani</div>
+        <div class="drow"><span class="dl">Jumlah Poktan</span><span class="dv" id="dp-pk"></span></div>
+        <div class="drow"><span class="dl">Jumlah Anggota</span><span class="dv" id="dp-pt"></span></div>
+        <div class="drow"><span class="dl">Rata-rata/Poktan</span><span class="dv" id="dp-av"></span></div>
+      </div>
+      <div class="dsec"><div class="dtitle">Lahan Pertanian</div>
+        <div class="dbar"><div class="dbarh"><span>Lahan Sawah</span><span id="dp-sw"></span></div>
+          <div class="dtrack"><div class="dfill" id="dp-swb" style="background:linear-gradient(90deg,#4a8c5c,#7ec898)"></div></div></div>
+        <div class="dbar"><div class="dbarh"><span>Lahan Kebun</span><span id="dp-kb"></span></div>
+          <div class="dtrack"><div class="dfill" id="dp-kbb" style="background:linear-gradient(90deg,#c9a84c,#e8c97a)"></div></div></div>
+        <div class="drow"><span class="dl">Total Lahan</span><span class="dv" id="dp-tot"></span></div>
+      </div>
+      <div class="dsec"><div class="dtitle">Komoditas Unggulan</div>
+        <div class="dchips" id="dp-comms"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const CC={Padi:{bg:"#e8f5e9",text:"#2d5a3d",dot:"#4a8c5c"},Jagung:{bg:"#fff8e1",text:"#7b4f00",dot:"#f9a825"},Kakao:{bg:"#efebe9",text:"#4e342e",dot:"#8d6e63"},Kelapa:{bg:"#e0f2f1",text:"#00695c",dot:"#26a69a"},Kedelai:{bg:"#fce4ec",text:"#880e4f",dot:"#e91e63"},Pisang:{bg:"#fffde7",text:"#f57f17",dot:"#ffca28"},Cabai:{bg:"#ffebee",text:"#b71c1c",dot:"#ef5350"},Tomat:{bg:"#fbe9e7",text:"#bf360c",dot:"#ff7043"}};
+
+const POLY={
+Ambopi:[[121.99722,-3.75618],[121.99674,-3.75571],[121.99601,-3.75479],[121.99386,-3.75183],[121.99252,-3.75000],[121.99209,-3.74969],[121.99099,-3.74914],[121.98900,-3.74826],[121.98887,-3.74821],[121.98887,-3.74802],[121.98903,-3.74777],[121.98919,-3.74763],[121.98937,-3.74748],[121.98954,-3.74732],[121.98971,-3.74713],[121.98975,-3.74686],[121.98970,-3.74670],[121.98955,-3.74650],[121.98933,-3.74624],[121.98918,-3.74610],[121.98907,-3.74588],[121.98901,-3.74563],[121.98897,-3.74535],[121.98897,-3.74506],[121.98899,-3.74470],[121.98899,-3.74442],[121.98889,-3.74430],[121.98847,-3.74412],[121.98770,-3.74382],[121.98727,-3.74361],[121.98684,-3.74341],[121.98638,-3.74317],[121.98596,-3.74296],[121.98560,-3.74282],[121.98542,-3.74273],[121.98515,-3.74257],[121.98476,-3.74237],[121.98428,-3.74215],[121.98380,-3.74205],[121.98334,-3.74201],[121.98284,-3.74197],[121.98222,-3.74198],[121.98180,-3.74204],[121.98145,-3.74208],[121.98087,-3.74227],[121.98044,-3.74250],[121.98006,-3.74273],[121.97977,-3.74292],[121.97942,-3.74311],[121.97891,-3.74335],[121.97849,-3.74350],[121.97803,-3.74358],[121.97765,-3.74361],[121.97736,-3.74361],[121.97698,-3.74365],[121.97667,-3.74369],[121.97627,-3.74378],[121.97591,-3.74387],[121.97559,-3.74397],[121.97515,-3.74411],[121.97482,-3.74419],[121.97455,-3.74425],[121.97407,-3.74432],[121.97359,-3.74436],[121.97306,-3.74445],[121.97265,-3.74455],[121.97223,-3.74463],[121.97188,-3.74474],[121.97141,-3.74491],[121.97113,-3.74499],[121.97071,-3.74508],[121.97011,-3.74519],[121.96974,-3.74523],[121.96903,-3.74538],[121.96871,-3.74542],[121.96841,-3.74552],[121.96807,-3.74573],[121.96780,-3.74588],[121.96772,-3.74495],[121.96766,-3.74459],[121.96758,-3.74435],[121.96741,-3.74408],[121.96718,-3.74383],[121.96690,-3.74358],[121.96666,-3.74339],[121.96617,-3.74313],[121.96574,-3.74292],[121.96535,-3.74264],[121.96524,-3.74239],[121.96523,-3.74203],[121.96523,-3.74148],[121.96520,-3.74112],[121.96535,-3.74055],[121.96447,-3.74045],[121.96374,-3.74027],[121.96326,-3.74026],[121.96246,-3.74026],[121.96175,-3.74027],[121.96133,-3.74025],[121.96085,-3.74013],[121.96047,-3.73997],[121.95969,-3.73856],[121.95948,-3.73875],[121.95935,-3.73931],[121.95924,-3.73987],[121.95920,-3.74036],[121.95914,-3.74081],[121.95900,-3.74139],[121.95880,-3.74196],[121.95865,-3.74247],[121.95855,-3.74294],[121.95846,-3.74347],[121.95813,-3.74409],[121.95788,-3.74447],[121.95784,-3.74482],[121.95784,-3.74526],[121.95784,-3.74575],[121.95786,-3.74620],[121.95785,-3.74668],[121.95758,-3.74734],[121.95711,-3.74778],[121.95653,-3.74820],[121.95613,-3.74849],[121.95561,-3.74882],[121.95543,-3.74903],[121.95534,-3.74941],[121.95523,-3.74974],[121.95495,-3.75000],[121.95427,-3.75027],[121.95396,-3.75057],[121.95363,-3.75084],[121.95344,-3.75110],[121.95330,-3.75129],[121.95318,-3.75177],[121.95306,-3.75198],[121.95299,-3.75216],[121.95280,-3.75239],[121.95269,-3.75252],[121.95255,-3.75293],[121.95243,-3.75319],[121.95227,-3.75336],[121.95207,-3.75372],[121.95198,-3.75410],[121.95200,-3.75428],[121.95214,-3.75465],[121.95228,-3.75497],[121.95237,-3.75514],[121.95251,-3.75534],[121.95269,-3.75559],[121.95269,-3.75574],[121.95266,-3.75582],[121.95263,-3.75591],[121.95258,-3.75602],[121.95253,-3.75611],[121.95252,-3.75622],[121.95249,-3.75636],[121.95245,-3.75649],[121.95238,-3.75654],[121.95226,-3.75656],[121.95202,-3.75658],[121.95185,-3.75660],[121.95155,-3.75665],[121.95131,-3.75668],[121.95116,-3.75675],[121.95105,-3.75684],[121.95099,-3.75693],[121.95093,-3.75708],[121.95086,-3.75719],[121.95078,-3.75729],[121.95072,-3.75738],[121.95067,-3.75746],[121.95060,-3.75750],[121.95046,-3.75750],[121.95037,-3.75749],[121.95023,-3.75747],[121.95006,-3.75752],[121.94994,-3.75752],[121.94983,-3.75750],[121.94973,-3.75742],[121.94964,-3.75740],[121.94957,-3.75742],[121.94947,-3.75748],[121.94934,-3.75755],[121.94923,-3.75758],[121.94913,-3.75760],[121.94901,-3.75761],[121.94892,-3.75761],[121.94881,-3.75760],[121.94860,-3.75758],[121.94849,-3.75759],[121.94838,-3.75764],[121.94831,-3.75771],[121.94828,-3.75782],[121.94826,-3.75791],[121.94822,-3.75800],[121.94818,-3.75812],[121.94816,-3.75820],[121.94815,-3.75828],[121.94815,-3.75839],[121.94817,-3.75848],[121.94822,-3.75857],[121.94825,-3.75864],[121.94840,-3.75879],[121.94851,-3.75892],[121.94863,-3.75902],[121.94887,-3.75917],[121.94908,-3.75929],[121.94930,-3.75946],[121.94943,-3.75952],[121.94962,-3.75961],[121.94978,-3.75968],[121.94992,-3.75974],[121.95008,-3.75984],[121.95023,-3.75992],[121.95038,-3.76003],[121.95060,-3.76020],[121.95092,-3.76044],[121.95105,-3.76056],[121.95116,-3.76069],[121.95131,-3.76106],[121.95150,-3.76144],[121.95161,-3.76180],[121.95185,-3.76180],[121.95261,-3.76190],[121.95287,-3.76194],[121.95314,-3.76201],[121.95374,-3.76236],[121.95405,-3.76262],[121.95444,-3.76306],[121.95455,-3.76317],[121.95506,-3.76331],[121.95553,-3.76323],[121.95578,-3.76319],[121.95613,-3.76328],[121.95625,-3.76337],[121.95638,-3.76354],[121.95673,-3.76388],[121.95724,-3.76416],[121.95762,-3.76428],[121.95785,-3.76422],[121.95813,-3.76419],[121.95821,-3.76423],[121.95826,-3.76436],[121.95825,-3.76449],[121.95826,-3.76468],[121.95833,-3.76484],[121.95846,-3.76486],[121.95860,-3.76480],[121.95870,-3.76475],[121.95888,-3.76463],[121.95908,-3.76457],[121.95930,-3.76472],[121.95939,-3.76484],[121.95958,-3.76494],[121.95965,-3.76510],[121.95967,-3.76522],[121.95938,-3.76532],[121.95884,-3.76539],[121.95855,-3.76532],[121.95831,-3.76539],[121.95825,-3.76553],[121.95831,-3.76576],[121.95860,-3.76586],[121.95865,-3.76594],[121.95875,-3.76610],[121.95877,-3.76615],[121.95895,-3.76651],[121.95897,-3.76655],[121.95889,-3.76692],[121.95881,-3.76718],[121.95876,-3.76731],[121.95875,-3.76744],[121.95874,-3.76774],[121.95868,-3.76786],[121.95850,-3.76822],[121.95822,-3.76858],[121.95818,-3.76863],[121.95813,-3.76869],[121.96144,-3.77041],[121.96146,-3.77043],[121.96294,-3.77098],[121.96336,-3.77088],[121.96436,-3.77042],[121.96458,-3.77034],[121.96493,-3.77038],[121.96597,-3.77051],[121.96747,-3.77090],[121.97109,-3.77179],[121.97270,-3.77135],[121.97542,-3.77064],[121.97671,-3.77030],[121.98060,-3.77032],[121.98240,-3.77029],[121.98343,-3.77028],[121.98362,-3.77011],[121.98476,-3.76885],[121.98559,-3.76789],[121.98575,-3.76773],[121.98757,-3.76731],[121.98770,-3.76728],[121.99006,-3.76682],[121.99156,-3.76648],[121.99202,-3.76638],[121.99884,-3.76497],[122.00007,-3.76472],[122.00070,-3.76461],[122.00297,-3.76414],[122.00577,-3.76358],[122.00637,-3.76344],[122.00571,-3.76319],[122.00348,-3.76220],[122.00336,-3.76151],[122.00327,-3.76112],[122.00323,-3.76065],[122.00327,-3.76018],[122.00332,-3.75976],[122.00345,-3.75933],[122.00268,-3.75892],[122.00180,-3.75861],[122.00096,-3.75830],[122.00041,-3.75788],[121.99950,-3.75754],[121.99932,-3.75736],[121.99910,-3.75697],[121.99894,-3.75665],[121.99895,-3.75637],[121.99722,-3.75618]],
+Andalambe:[[121.98947,-3.78401],[121.99113,-3.78352],[121.99009,-3.77706],[121.98913,-3.77339],[121.98873,-3.77156],[121.98824,-3.76966],[121.98770,-3.76728],[121.98757,-3.76731],[121.98575,-3.76773],[121.98559,-3.76789],[121.98476,-3.76885],[121.98362,-3.77011],[121.98343,-3.77028],[121.98240,-3.77029],[121.98060,-3.77032],[121.97671,-3.77030],[121.97542,-3.77064],[121.97270,-3.77135],[121.97109,-3.77179],[121.96747,-3.77090],[121.96597,-3.77051],[121.96493,-3.77038],[121.96458,-3.77034],[121.96436,-3.77042],[121.96336,-3.77088],[121.96294,-3.77098],[121.96146,-3.77043],[121.96144,-3.77041],[121.95813,-3.76869],[121.95772,-3.76918],[121.95716,-3.76962],[121.95700,-3.76974],[121.95693,-3.76979],[121.95686,-3.77013],[121.95712,-3.77026],[121.95748,-3.77027],[121.95771,-3.77028],[121.95772,-3.77029],[121.95783,-3.77038],[121.95795,-3.77050],[121.95
